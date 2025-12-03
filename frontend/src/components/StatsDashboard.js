@@ -7,15 +7,16 @@ const StatsDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // TODO: Implement fetchStats function
   useEffect(() => {
     const fetchStats = async () => {
       setLoading(true);
+      setError(null);
       try {
-        // TODO: Call apiService.getStats()
-        // TODO: Update stats state
+        const response = await apiService.getStats();
+        setStats(response.data || response);
       } catch (err) {
-        setError(err.message);
+        console.error('Error fetching statistics:', err);
+        setError(err.message || 'Failed to fetch statistics');
       } finally {
         setLoading(false);
       }
@@ -44,13 +45,53 @@ const StatsDashboard = () => {
     <div className="stats-dashboard-container">
       <h2>Platform Statistics</h2>
       
-      {/* TODO: Display statistics in a nice grid layout */}
-      {/* Show: totalPatients, totalRecords, totalConsents, activeConsents, pendingConsents, totalTransactions */}
       <div className="stats-grid">
-        {/* Your implementation here */}
-        <div className="placeholder">
-          <p>Statistics will be displayed here</p>
-          <p>Implement the statistics dashboard</p>
+        <div className="stat-card">
+          <div className="stat-icon">👥</div>
+          <div className="stat-content">
+            <h3>Total Patients</h3>
+            <p className="stat-value">{stats.totalPatients}</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon">📄</div>
+          <div className="stat-content">
+            <h3>Total Records</h3>
+            <p className="stat-value">{stats.totalRecords}</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon">📝</div>
+          <div className="stat-content">
+            <h3>Total Consents</h3>
+            <p className="stat-value">{stats.totalConsents}</p>
+          </div>
+        </div>
+
+        <div className="stat-card highlight">
+          <div className="stat-icon">✅</div>
+          <div className="stat-content">
+            <h3>Active Consents</h3>
+            <p className="stat-value">{stats.activeConsents}</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon">⏳</div>
+          <div className="stat-content">
+            <h3>Pending Consents</h3>
+            <p className="stat-value">{stats.pendingConsents}</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon">🔗</div>
+          <div className="stat-content">
+            <h3>Total Transactions</h3>
+            <p className="stat-value">{stats.totalTransactions}</p>
+          </div>
         </div>
       </div>
     </div>

@@ -133,6 +133,77 @@
   font-size: 0.85rem;
 }
 
+.transaction-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.transaction-row .label {
+  font-size: 0.85rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.transaction-row .value {
+  font-size: 1rem;
+  color: #333;
+  font-weight: 500;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.transaction-row.blockchain-hash .value {
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  color: #999;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+.transaction-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.wallet-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  background: #f5f5f5;
+  border-radius: 8px;
+  transition: background 0.3s;
+}
+
+.filter-toggle:hover {
+  background: #e0e0e0;
+}
+
+.filter-toggle input[type="checkbox"] {
+  cursor: pointer;
+}
+
+.filter-toggle span {
+  font-size: 0.9rem;
+  color: #333;
+  font-family: 'Courier New', monospace;
+}
+
 .transaction-amount {
   font-size: 1.2rem;
   font-weight: 600;

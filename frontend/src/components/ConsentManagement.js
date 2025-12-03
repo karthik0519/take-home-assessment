@@ -3,6 +3,19 @@ import './ConsentManagement.css';
 import { apiService } from '../services/apiService';
 import { useWeb3 } from '../hooks/useWeb3';
 
+// Date formatting utility
+const formatDate = (dateString) => {
+  if (!dateString) return 'N/A';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
 const ConsentManagement = ({ account }) => {
   const { signMessage } = useWeb3();
   const [consents, setConsents] = useState([]);
@@ -15,15 +28,17 @@ const ConsentManagement = ({ account }) => {
     purpose: '',
   });
 
-  // TODO: Implement fetchConsents function
   useEffect(() => {
     const fetchConsents = async () => {
       setLoading(true);
+      setError(null);
       try {
-        // TODO: Call apiService.getConsents with appropriate filters
-        // TODO: Update consents state
+        const statusFilter = filterStatus === 'all' ? null : filterStatus;
+        const response = await apiService.getConsents(null, statusFilter);
+        setConsents(response.consents || response.data || response || []);
       } catch (err) {
-        setError(err.message);
+        console.error('Error fetching consents:', err);
+        setError(err.message || 'Failed to fetch consents');
       } finally {
         setLoading(false);
       }
@@ -32,11 +47,6 @@ const ConsentManagement = ({ account }) => {
     fetchConsents();
   }, [filterStatus]);
 
-  // TODO: Implement createConsent function
-  // This should:
-  // 1. Sign a message using signMessage from useWeb3 hook
-  // 2. Call apiService.createConsent with the consent data and signature
-  // 3. Refresh the consents list
   const handleCreateConsent = async (e) => {
     e.preventDefault();
     if (!account) {
@@ -45,34 +55,60 @@ const ConsentManagement = ({ account }) => {
     }
 
     try {
-      // TODO: Implement consent creation with signature
-      // 1. Create a message to sign (e.g., "I consent to: {purpose} for patient: {patientId}")
-      // 2. Sign the message using signMessage
-      // 3. Call apiService.createConsent with patientId, purpose, account, and signature
-      // 4. Refresh consents and reset form
+      // Format the consent message
+      const message = `I consent to: ${formData.purpose} for patient: ${formData.patientId}`;
+      
+      // Sign the message with MetaMask
+      const signature = await signMessage(message);
+      
+      // Create the consent via API
+      const consentData = {
+        patientId: formData.patientId,
+        purpose: formData.purpose,
+        walletAddress: account,
+        signature: signature
+      };
+      
+      await apiService.createConsent(consentData);
+      
+      // Reset form and refresh consents
+      setFormData({ patientId: '', purpose: '' });
+      setShowCreateForm(false);
+      
+      // Refresh the consents list
+      const statusFilter = filterStatus === 'all' ? null : filterStatus;
+      const response = await apiService.getConsents(null, statusFilter);
+      setConsents(response.consents || response.data || response || []);
+      
+      alert('Consent created successfully!');
     } catch (err) {
+      console.error('Error creating consent:', err);
       alert('Failed to create consent: ' + err.message);
     }
   };
 
-  // TODO: Implement updateConsentStatus function
-  // This should update a consent's status (e.g., from pending to active)
   const handleUpdateStatus = async (consentId, newStatus) => {
     try {
-      // TODO: Call apiService.updateConsent to update the status
-      // TODO: Refresh consents list
+      // Generate a mock blockchain transaction hash for the update
+      const blockchainTxHash = '0x' + Math.random().toString(16).substring(2, 66);
+      
+      // Update the consent status
+      await apiService.updateConsent(consentId, {
+        status: newStatus,
+        blockchainTxHash: blockchainTxHash
+      });
+      
+      // Refresh consents list while maintaining the current filter
+      const statusFilter = filterStatus === 'all' ? null : filterStatus;
+      const response = await apiService.getConsents(null, statusFilter);
+      setConsents(response.consents || response.data || response || []);
+      
+      alert('Consent status updated successfully!');
     } catch (err) {
+      console.error('Error updating consent:', err);
       alert('Failed to update consent: ' + err.message);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="consent-management-container">
-        <div className="loading">Loading consents...</div>
-      </div>
-    );
-  }
 
   return (
     <div className="consent-management-container">
@@ -149,17 +185,56 @@ const ConsentManagement = ({ account }) => {
         </button>
       </div>
 
-      {/* TODO: Display consents list */}
-      <div className="consents-list">
-        {/* Your implementation here */}
-        {/* Map through consents and display them */}
-        {/* Show: patientId, purpose, status, createdAt, blockchainTxHash */}
-        {/* Add buttons to update status for pending consents */}
-        <div className="placeholder">
-          <p>Consent list will be displayed here</p>
-          <p>Implement the consent list rendering</p>
+      {loading ? (
+        <div className="loading">Loading consents...</div>
+      ) : error ? (
+        <div className="error">Error: {error}</div>
+      ) : (
+        <div className="consents-list">
+          {consents.length === 0 ? (
+          <div className="empty-state">
+            <p>No consents found</p>
+            {filterStatus !== 'all' && <p>Try changing the filter</p>}
+          </div>
+        ) : (
+          consents.map((consent) => (
+            <div key={consent.id} className="consent-card">
+              <div className="consent-header">
+                <span className={`consent-status ${consent.status}`}>
+                  {consent.status}
+                </span>
+                <span className="consent-date">{formatDate(consent.createdAt)}</span>
+              </div>
+              <div className="consent-details">
+                <p><strong>Patient ID:</strong> {consent.patientId}</p>
+                <p><strong>Purpose:</strong> {consent.purpose}</p>
+                <p><strong>Wallet Address:</strong> {consent.walletAddress}</p>
+                <p className="consent-signature">
+                  <strong>Signature:</strong> 
+                  <small>{consent.signature}</small>
+                </p>
+                {consent.blockchainTxHash && (
+                  <p className="consent-blockchain">
+                    <strong>Blockchain TX Hash:</strong> 
+                    <small>{consent.blockchainTxHash}</small>
+                  </p>
+                )}
+              </div>
+              {consent.status === 'pending' && account && (
+                <div className="consent-actions">
+                  <button
+                    onClick={() => handleUpdateStatus(consent.id, 'active')}
+                    className="activate-btn"
+                  >
+                    Activate Consent
+                  </button>
+                </div>
+              )}
+            </div>
+          ))
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 };
